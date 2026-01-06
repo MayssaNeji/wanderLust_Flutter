@@ -4,6 +4,8 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../services/auth_service.dart';
 import '../services/mock_data.dart';
 import 'detail_screen.dart';
+import 'profile_screen.dart';
+import 'favorites_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -14,6 +16,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
+  int _selectedCategoryIndex = 0;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = "";
 
   void _onItemTapped(int index) {
     setState(() {
@@ -22,13 +27,53 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final user = Provider.of<AuthService>(context).currentUser;
-    final destinations = MockData.destinations;
+    final List<Widget> _widgetOptions = <Widget>[
+      _buildHomeContent(),
+      const FavoritesScreen(),
+      const ProfileScreen(),
+    ];
 
     return Scaffold(
-      backgroundColor: Colors.grey[50], // Light background
-      appBar: AppBar(
+      backgroundColor: Colors.grey[50],
+      body: _widgetOptions.elementAt(_selectedIndex),
+      bottomNavigationBar: BottomNavigationBar(
+        items: const <BottomNavigationBarItem>[
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.favorite),
+            label: 'Favorites',
+          ),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
+        ],
+        currentIndex: _selectedIndex,
+        selectedItemColor: Colors.teal,
+        onTap: _onItemTapped,
+      ),
+    );
+  }
+
+  Widget _buildHomeContent() {
+    final user = Provider.of<AuthService>(context).currentUser;
+    final allDestinations = MockData.destinations;
+    
+    // Filter destinations based on search query
+    final destinations = _searchQuery.isEmpty
+        ? allDestinations
+        : allDestinations.where((d) => 
+            d.name.toLowerCase().contains(_searchQuery.toLowerCase()) || 
+            d.location.toLowerCase().contains(_searchQuery.toLowerCase())
+          ).toList();
+
+    return Scaffold(
+      backgroundColor: Colors.grey[50], 
+       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: Column(
@@ -73,13 +118,19 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       body: SingleChildScrollView(
-        child: Column(
+         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Search Bar
             Padding(
               padding: const EdgeInsets.all(16.0),
               child: TextField(
+                controller: _searchController,
+                onChanged: (value) {
+                  setState(() {
+                    _searchQuery = value;
+                  });
+                },
                 decoration: InputDecoration(
                   hintText: 'Search destinations...',
                   prefixIcon: const Icon(Icons.search),
@@ -100,23 +151,31 @@ class _HomeScreenState extends State<HomeScreen> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: ['All', 'Mountain', 'Beach', 'City', 'Forest']
-                    .map(
-                      (category) => Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: Chip(
-                          label: Text(category),
-                          backgroundColor: category == 'All'
-                              ? Colors.teal
-                              : Colors.white,
-                          labelStyle: TextStyle(
-                            color: category == 'All'
-                                ? Colors.white
-                                : Colors.black,
-                          ),
-                        ),
-                      ).animate().scale(duration: 300.ms),
-                    )
-                    .toList(),
+                    .asMap()
+                    .entries
+                    .map((entry) {
+                  final index = entry.key;
+                  final category = entry.value;
+                  final isSelected = _selectedCategoryIndex == index;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(category),
+                      selected: isSelected,
+                      selectedColor: Colors.teal,
+                      backgroundColor: Colors.white,
+                      labelStyle: TextStyle(
+                        color: isSelected ? Colors.white : Colors.black,
+                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                      ),
+                      onSelected: (bool selected) {
+                        setState(() {
+                          _selectedCategoryIndex = index;
+                        });
+                      },
+                    ).animate().scale(duration: 300.ms),
+                  );
+                }).toList(),
               ),
             ),
 
@@ -125,11 +184,20 @@ class _HomeScreenState extends State<HomeScreen> {
             // Popular Destinations (Horizontal List)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                'Popular Destinations',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                   Text(
+                    'Popular Destinations',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                   Text(
+                    'See All',
+                    style: TextStyle(color: Colors.teal, fontWeight: FontWeight.bold),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 16),
@@ -153,7 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     },
                     child: Container(
                       width: 200,
-                      margin: const EdgeInsets.only(right: 16),
+                      margin: const EdgeInsets.only(right: 16, bottom: 10),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(20),
                         color: Colors.white,
@@ -170,7 +238,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: [
                           Expanded(
                             child: Hero(
-                              tag: destination.id,
+                              tag: 'popular_${destination.id}',
                               child: ClipRRect(
                                 borderRadius: const BorderRadius.vertical(
                                   top: Radius.circular(20),
@@ -246,23 +314,126 @@ class _HomeScreenState extends State<HomeScreen> {
                 },
               ),
             ),
-            const SizedBox(height: 24),
-            // More Destinations (Vertical Grid/List) (Just reuse list for demo purposes or make grid)
+             const SizedBox(height: 24),
+            
+            // Recommended Section (Vertical List)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                'Recommended for you',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+              ),
+            ),
+            const SizedBox(height: 16),
+            ListView.builder(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: destinations.length, // Showing same data for demo
+              itemBuilder: (context, index) {
+                 final destination = destinations[destinations.length - 1 - index]; // Reverse order
+                 return GestureDetector(
+                   onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              DetailScreen(destination: destination),
+                        ),
+                      );
+                   },
+                   child: Container(
+                     margin: const EdgeInsets.only(bottom: 16),
+                     padding: const EdgeInsets.all(12),
+                     decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                         boxShadow: [
+                          BoxShadow(
+                            color: Colors.grey.withOpacity(0.05),
+                            blurRadius: 10,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                     ),
+                     child: Row(
+                       children: [
+                         Hero(
+                           tag: 'recommended_${destination.id}',
+                           child: ClipRRect(
+                             borderRadius: BorderRadius.circular(12),
+                             child: Image.network(
+                               destination.imageUrl,
+                               width: 80,
+                               height: 80,
+                               fit: BoxFit.cover,
+                             ),
+                           ),
+                         ),
+                         const SizedBox(width: 16),
+                         Expanded(
+                           child: Column(
+                             crossAxisAlignment: CrossAxisAlignment.start,
+                             children: [
+                               Text(
+                                 destination.name,
+                                 style: const TextStyle(
+                                   fontWeight: FontWeight.bold,
+                                   fontSize: 16,
+                                 ),
+                               ),
+                               const SizedBox(height: 4),
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.location_on,
+                                      size: 14,
+                                      color: Colors.grey,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      destination.location,
+                                      style: const TextStyle(
+                                        color: Colors.grey,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                      const Icon(Icons.star, color: Colors.amber, size: 14),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        destination.rating.toString(), 
+                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)
+                                      ),
+                                      const Spacer(),
+                                      Text(
+                                      '\$${destination.price.toStringAsFixed(0)}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.teal,
+                                        fontSize: 16
+                                      ),
+                                    ),
+                                  ],
+                                )
+                             ],
+                           ),
+                         )
+                       ],
+                     ),
+                   ).animate().fadeIn(delay: (200 + 100 * index).ms).slideY(begin: 0.2),
+                 );
+              },
+            ),
+            const SizedBox(height: 80),
           ],
         ),
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        items: const <BottomNavigationBarItem>[
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.favorite),
-            label: 'Favorites',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
-        ],
-        currentIndex: _selectedIndex,
-        selectedItemColor: Colors.teal,
-        onTap: _onItemTapped,
       ),
     );
   }
