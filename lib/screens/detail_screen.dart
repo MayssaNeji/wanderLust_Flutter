@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
 import '../models/destination.dart';
 import '../services/favorites_provider.dart';
+import 'booking_screen.dart';
 
 class DetailScreen extends StatelessWidget {
   final Destination destination;
@@ -154,8 +155,11 @@ class DetailScreen extends StatelessWidget {
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: () {
-                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Booking functionality not implemented yet!')),
+                           Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => BookingScreen(destination: destination),
+                            ),
                           );
                         },
                         style: ElevatedButton.styleFrom(

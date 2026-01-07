@@ -9,6 +9,7 @@ import 'package:wanderlust_app/screens/splash_screen.dart';
 import 'package:wanderlust_app/screens/welcome_screen.dart';
 import 'package:wanderlust_app/services/auth_service.dart';
 import 'package:wanderlust_app/services/favorites_provider.dart';
+import 'package:wanderlust_app/services/booking_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,6 +30,7 @@ class WanderlustApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthService()),
         ChangeNotifierProvider(create: (_) => FavoritesProvider()),
+        ChangeNotifierProvider(create: (_) => BookingProvider()),
       ],
       child: MaterialApp(
         title: 'Wanderlust',

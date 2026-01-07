@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../services/auth_service.dart';
+import 'my_trips_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -89,6 +90,27 @@ class ProfileScreen extends StatelessWidget {
 
             // Menu Items
             _buildMenuItem(context, Icons.person_outline, "Edit Profile"),
+            ListTile(
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.teal.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.flight_takeoff, color: Colors.teal),
+              ),
+              title: const Text(
+                "My Trips",
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const MyTripsScreen()),
+                );
+              },
+            ).animate().fadeIn().slideX(),
             _buildMenuItem(context, Icons.payment_outlined, "Payment"),
             _buildMenuItem(context, Icons.notifications_outlined, "Notifications"),
             _buildMenuItem(context, Icons.security_outlined, "Security"),
